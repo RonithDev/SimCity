@@ -20,12 +20,13 @@ import { generateMitigations } from '../sim/mitigation';
 import { Header } from './components/Header';
 import { KpiDashboard } from './components/KpiDashboard';
 import { Map } from './components/Map';
+import { CityMap3D } from './components/CityMap3D';
 import { LayerControls, LayerVisibility } from './components/LayerControls';
 import { Legend } from './components/Legend';
 import { RightSidebar, SidebarTab } from './components/RightSidebar';
 import { ComparisonModal } from './components/ComparisonModal';
 import { ValidationModal } from './components/ValidationModal';
-import { AlertTriangle, RotateCcw } from 'lucide-react';
+import { AlertTriangle, Box, Map as MapIcon, Moon, RotateCcw, Sun } from 'lucide-react';
 
 export const App: React.FC = () => {
   // 1. City Generator State
@@ -49,14 +50,14 @@ export const App: React.FC = () => {
   const [scenarioResult, setScenarioResult] = useState<SimulationResult | null>(null);
   const [currentStepIndex, setCurrentStepIndex] = useState<number>(0);
 
-  // Layer Visibility: clean defaults (hide power grid lines and drainage until requested)
+  // Layer Visibility: show all core city layers (transport, health, schools, housing, substations, flood/swamp)
   const [layers, setLayers] = useState<LayerVisibility>({
     transport: true,
     healthcare: true,
     education: true,
     population: true,
-    electricity: false,
-    drainage: false,
+    electricity: true,
+    drainage: true,
   });
 
   const [selectedItem, setSelectedItem] = useState<{
@@ -67,6 +68,8 @@ export const App: React.FC = () => {
   // Unified Right Sidebar State
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [activeSidebarTab, setActiveSidebarTab] = useState<SidebarTab>('whatif');
+  const [viewMode, setViewMode] = useState<'3d' | '2d'>('3d');
+  const [timeOfDay, setTimeOfDay] = useState<'day' | 'night'>('night');
 
   // Modals
   const [isValidationModalOpen, setIsValidationModalOpen] = useState(false);
@@ -103,8 +106,13 @@ export const App: React.FC = () => {
       const existingInterventions = activeScenario ? activeScenario.interventions : [];
       const updatedInterventions = [...existingInterventions, intervention];
 
-      // Auto-enable drainage layer if rainfall is modified
-      if (intervention.type === 'SET_RAINFALL') {
+      // Auto-enable drainage layer if rainfall is modified or drainage pump constructed
+      if (
+        intervention.type === 'SET_RAINFALL' ||
+        (intervention.type === 'CONSTRUCT_BUILDING' &&
+          (intervention.parameters?.buildingType === 'DrainageNode' ||
+            intervention.parameters?.facilityType === 'DrainageNode'))
+      ) {
         setLayers((prev) => ({ ...prev, drainage: true }));
       }
 
@@ -290,6 +298,41 @@ export const App: React.FC = () => {
 
   const isScenarioActive = activeScenario !== null;
 
+  // Handle building construction directly from 2D/3D map clicks
+  const handleConstructFromMap = useCallback(
+    (
+      type: 'Hospital' | 'School' | 'ResidentialZone' | 'DrainageNode',
+      position: { x: number; y: number },
+      parcelId?: string
+    ) => {
+      handleApplyIntervention({
+        id: `construct_${Date.now()}`,
+        type: 'CONSTRUCT_BUILDING',
+        targetId: parcelId || 'map_canvas',
+        parameters: {
+          buildingType: type,
+          facilityType: type,
+          position,
+          parcelId,
+          name: `New ${type} (${Math.round(position.x)}, ${Math.round(position.y)})`,
+          capacity:
+            type === 'Hospital'
+              ? 180
+              : type === 'School'
+              ? 800
+              : type === 'ResidentialZone'
+              ? 1800
+              : 2500,
+        },
+        description: `Constructed new ${type} at (${Math.round(position.x)}, ${Math.round(
+          position.y
+        )})${parcelId ? ` in parcel ${parcelId}` : ''}`,
+        timestamp: Date.now(),
+      });
+    },
+    [handleApplyIntervention]
+  );
+
   // Active step in cascade
   const activeStep = useMemo(() => {
     if (!activeScenario || !activeScenario.cascadeSteps[currentStepIndex]) return null;
@@ -346,44 +389,92 @@ export const App: React.FC = () => {
 
       {/* 3. Main Workspace Area (Clean, Expansive Vector Map) */}
       <div className="flex-1 relative flex overflow-hidden">
-        {/* Full-bleed SVG Map */}
+        {/* Full-bleed Map (3D Digital Twin or 2D Vector) */}
         <div className="flex-1 relative h-full w-full">
-          <Map
-            graph={currentGraph}
-            simulationResult={currentResult}
-            layers={layers}
-            selectedId={selectedItem?.data.id || null}
-            onSelect={handleSelectItem}
-            failingIds={activeFailingIds}
-            onConstructBuilding={(type, position, parcelId) => {
-              handleApplyIntervention({
-                id: `construct_${Date.now()}`,
-                type: 'CONSTRUCT_BUILDING',
-                targetId: parcelId || 'map_canvas',
-                parameters: {
-                  facilityType: type,
-                  position,
-                  parcelId,
-                  name: `New ${type} (${Math.round(position.x)}, ${Math.round(position.y)})`,
-                  capacity:
-                    type === 'Hospital'
-                      ? 120
-                      : type === 'School'
-                      ? 450
-                      : type === 'ResidentialZone'
-                      ? 1200
-                      : 300,
-                },
-                description: `Constructed new ${type} at (${Math.round(position.x)}, ${Math.round(
-                  position.y
-                )})${parcelId ? ` in parcel ${parcelId}` : ''}`,
-                timestamp: Date.now(),
-              });
-            }}
-          />
+          {viewMode === '3d' ? (
+            <CityMap3D
+              graph={currentGraph}
+              simulationResult={currentResult}
+              layers={layers}
+              selectedId={selectedItem?.data.id || null}
+              onSelect={handleSelectItem}
+              failingIds={activeFailingIds}
+              timeOfDay={timeOfDay}
+              isSidebarOpen={isSidebarOpen}
+              onConstructBuilding={handleConstructFromMap}
+            />
+          ) : (
+            <Map
+              graph={currentGraph}
+              simulationResult={currentResult}
+              layers={layers}
+              selectedId={selectedItem?.data.id || null}
+              onSelect={handleSelectItem}
+              failingIds={activeFailingIds}
+              onConstructBuilding={handleConstructFromMap}
+            />
+          )}
 
-          {/* Floating Top-Left Minimal Layer Controls */}
-          <div className="absolute top-4 left-4 z-20">
+          {/* Floating Top-Left View Toggle, Day/Night Switch & Layer Controls */}
+          <div className="absolute top-4 left-4 z-20 flex flex-wrap items-center gap-2">
+            {/* 3D / 2D Toggle */}
+            <div className="bg-[#090f1c]/88 backdrop-blur-xl rounded-xl shadow-2xl p-1 border border-white/[0.09] flex items-center gap-1 text-xs select-none">
+              <button
+                onClick={() => setViewMode('3d')}
+                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer ${
+                  viewMode === '3d'
+                    ? 'bg-gradient-to-r from-teal-400 to-cyan-400 text-slate-950 font-bold shadow'
+                    : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.05]'
+                }`}
+                title="Interactive 3D WebGL City View"
+              >
+                <Box className="w-3.5 h-3.5" />
+                <span>3D City</span>
+              </button>
+              <button
+                onClick={() => setViewMode('2d')}
+                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer ${
+                  viewMode === '2d'
+                    ? 'bg-gradient-to-r from-teal-400 to-cyan-400 text-slate-950 font-bold shadow'
+                    : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.05]'
+                }`}
+                title="2D Vector Graph View"
+              >
+                <MapIcon className="w-3.5 h-3.5" />
+                <span>2D Map</span>
+              </button>
+            </div>
+
+            {/* Day / Night Mode Switch */}
+            {viewMode === '3d' && (
+              <div className="bg-[#090f1c]/88 backdrop-blur-xl rounded-xl shadow-2xl p-1 border border-white/[0.09] flex items-center gap-1 text-xs select-none">
+                <button
+                  onClick={() => setTimeOfDay('day')}
+                  className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer ${
+                    timeOfDay === 'day'
+                      ? 'bg-amber-300 text-slate-950 font-bold shadow'
+                      : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.05]'
+                  }`}
+                  title="Sunlit Architectural Day Mode"
+                >
+                  <Sun className="w-3.5 h-3.5" />
+                  <span>Day</span>
+                </button>
+                <button
+                  onClick={() => setTimeOfDay('night')}
+                  className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer ${
+                    timeOfDay === 'night'
+                      ? 'bg-indigo-500/30 text-indigo-200 border border-indigo-400/40 font-bold shadow'
+                      : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.05]'
+                  }`}
+                  title="Cyber-Twin Night Mode"
+                >
+                  <Moon className="w-3.5 h-3.5" />
+                  <span>Night</span>
+                </button>
+              </div>
+            )}
+
             <LayerControls layers={layers} onChange={setLayers} />
           </div>
 

@@ -132,7 +132,7 @@ export function simulateCascade(
     } else if (intervention.type === 'CONSTRUCT_BUILDING') {
       // Construction of a new facility
       const params = intervention.parameters || {};
-      const buildingType = params.buildingType || 'Hospital';
+      const buildingType = params.buildingType || params.facilityType || 'Hospital';
       const buildingName = params.name || `New ${buildingType}`;
       const capacity = params.capacity || (buildingType === 'Hospital' ? 180 : buildingType === 'School' ? 800 : 2200);
 

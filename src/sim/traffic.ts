@@ -44,6 +44,9 @@ export function simulateTraffic(
   const roadEdges: Record<string, UrbanEdge> = {};
   for (const [id, edge] of Object.entries(graph.edges)) {
     if (edge.type === 'ROAD') {
+      if (!edge.isClosed && edge.status !== 'failed' && edge.freeFlowTravelTime) {
+        edge.congestedTravelTime = edge.freeFlowTravelTime;
+      }
       roadEdges[id] = edge;
     }
   }

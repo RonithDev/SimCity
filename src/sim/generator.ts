@@ -28,7 +28,7 @@ export function generateCity(seed: number, customConfig?: Partial<CityConfig>): 
   let hospitalCount = 4;
   let schoolCount = 5;
   let substationCount = 2;
-  let residentialCount = 28;
+  let residentialCount = 24;
   let floodZoneCount = 3;
 
   if (size === 'small') {
@@ -39,7 +39,7 @@ export function generateCity(seed: number, customConfig?: Partial<CityConfig>): 
     hospitalCount = 3;
     schoolCount = 3;
     substationCount = 1;
-    residentialCount = 16;
+    residentialCount = 9;
     floodZoneCount = 2;
   } else if (size === 'large') {
     width = 1800;
@@ -784,13 +784,14 @@ export function generateCity(seed: number, customConfig?: Partial<CityConfig>): 
     { density: 'low', popRange: [400, 950], radius: 22 },
   ];
 
-  // Prioritize blocks without major facilities
+  // Prioritize blocks without major facilities so neighborhoods never cramp into hospitals/schools
   const pureResidentialBlocks = blocks.filter((b) => !b.assignedFacility);
-  const residentialBlockPool = pureResidentialBlocks.length >= residentialCount
+  const residentialBlockPool = pureResidentialBlocks.length > 0
     ? pureResidentialBlocks
-    : pureResidentialBlocks.concat(blocks.filter((b) => b.assignedFacility !== undefined));
+    : blocks;
+  const effectiveResidentialCount = Math.min(residentialCount, residentialBlockPool.length);
 
-  for (let z = 0; z < residentialCount; z++) {
+  for (let z = 0; z < effectiveResidentialCount; z++) {
     const zoneId = `zone_${z + 1}`;
     const block = residentialBlockPool[z % residentialBlockPool.length];
     const isCoLocated = block.assignedFacility !== undefined && block.assignedFacility !== 'residential';

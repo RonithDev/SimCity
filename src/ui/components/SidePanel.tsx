@@ -7,7 +7,17 @@ import {
   UrbanNode,
 } from '../../types/graph';
 import { ScenarioIntervention, SimulationResult } from '../../types/sim';
-import { Activity, AlertTriangle, Battery, CheckCircle, Power, RotateCcw, ShieldAlert, X, Zap } from 'lucide-react';
+import {
+  Activity,
+  AlertTriangle,
+  Battery,
+  CheckCircle,
+  Power,
+  RotateCcw,
+  ShieldAlert,
+  X,
+  Zap,
+} from 'lucide-react';
 
 interface SidePanelProps {
   selectedItem: { type: 'node' | 'edge'; data: UrbanNode | UrbanEdge } | null;
@@ -42,74 +52,99 @@ export const SidePanel: React.FC<SidePanelProps> = ({
   const getStatusColor = (st: string) => {
     switch (st) {
       case 'healthy':
-        return 'text-emerald-400 bg-emerald-950/60 border-emerald-600/60';
+        return 'text-emerald-400 bg-emerald-500/15 border-emerald-500/30';
       case 'overloaded':
-        return 'text-amber-400 bg-amber-950/60 border-amber-600/60';
+        return 'text-amber-400 bg-amber-500/15 border-amber-500/30';
       case 'damaged':
-        return 'text-rose-400 bg-rose-950/60 border-rose-600/60';
+        return 'text-rose-400 bg-rose-500/15 border-rose-500/30';
       case 'failed':
-        return 'text-red-400 bg-red-950 border-red-700';
+        return 'text-rose-300 bg-red-950/80 border-rose-500/50';
       default:
-        return 'text-slate-400 bg-slate-800 border-slate-700';
+        return 'text-slate-300 bg-white/[0.06] border-white/10';
     }
   };
 
   return (
-    <div className="w-80 h-full glass-panel border-l border-slate-800 flex flex-col shadow-2xl z-30 select-text overflow-hidden">
-      {/* Header */}
-      <div className="p-4 border-b border-slate-800 flex items-start justify-between bg-slate-900/80">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
-              {data.type}
-            </span>
-            <span
-              className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded border ${getStatusColor(
-                status
-              )}`}
-            >
-              {status}
+    <div className="w-full h-full flex flex-col select-text">
+      {/* Clean Inspector Card Header */}
+      <div className="p-4 border-b border-white/[0.07] flex items-start justify-between gap-2">
+        <div className="space-y-1 min-w-0">
+          <div className="flex items-center gap-2">
+            <span className="text-[10px] font-mono font-semibold uppercase tracking-wider text-cyan-400">
+              {data.type} • {data.id}
             </span>
           </div>
-          <h2 className="text-sm font-bold text-slate-100">
-            {isEdge ? `Road ${edge?.id} (${edge?.roadType?.toUpperCase()})` : (node as any).name || node?.id}
+          <h2 className="text-base font-bold text-slate-100 truncate">
+            {isEdge
+              ? `Road ${edge?.id} (${edge?.roadType?.toUpperCase()})`
+              : (node as any).name || node?.id}
           </h2>
-          <div className="text-[11px] font-mono text-slate-500">{data.id}</div>
         </div>
-        <button
-          onClick={onClose}
-          className="p-1 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
-        >
-          <X className="w-4 h-4" />
-        </button>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <span
+            className={`text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full border ${getStatusColor(
+              status
+            )}`}
+          >
+            {status === 'healthy' ? 'Nominal' : status}
+          </span>
+          <button
+            onClick={onClose}
+            className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-white/[0.08] transition-colors cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
       </div>
 
       {/* Body */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-4 text-xs">
-        {/* Load vs Capacity Gauge */}
-        <div className="bg-slate-900/60 p-3 rounded-lg border border-slate-800/80">
-          <div className="flex justify-between items-center mb-1.5 text-slate-300">
-            <span className="font-semibold text-[11px]">System Load Factor</span>
-            <span className="font-mono text-xs font-bold text-slate-100">
-              {loadPct}% (ratio: {ratio.toFixed(2)})
-            </span>
+      <div className="flex-1 overflow-y-auto p-4 space-y-3.5 text-xs">
+        {/* Quick Telemetry Grid (Inspiration from Image 5!) */}
+        {!isEdge && node && (
+          <div className="grid grid-cols-2 gap-2.5">
+            <div className="bg-white/[0.03] border border-white/[0.07] rounded-xl p-3">
+              <span className="text-[10px] text-slate-400 block mb-1">
+                {'elevation' in node ? 'Terrain Elevation' : 'Coordinates'}
+              </span>
+              <span className="font-mono font-bold text-slate-100 text-xs">
+                {'elevation' in node
+                  ? `${(node as any).elevation} m ASL`
+                  : `${Math.round(node.position.x)}, ${Math.round(node.position.y)}`}
+              </span>
+            </div>
+            <div className="bg-white/[0.03] border border-white/[0.07] rounded-xl p-3">
+              <span className="text-[10px] text-slate-400 block mb-1">Power Feeder</span>
+              <span className="font-mono font-bold text-amber-300 text-xs">
+                {node.dependencies && node.dependencies.length > 0
+                  ? node.dependencies[0]
+                  : 'Grid Root'}
+              </span>
+            </div>
           </div>
-          <div className="w-full bg-slate-800 rounded-full h-2 overflow-hidden mb-2">
+        )}
+
+        {/* Load Utilization Card */}
+        <div className="bg-white/[0.03] p-3.5 rounded-xl border border-white/[0.07] space-y-2.5">
+          <div className="flex justify-between items-center">
+            <span className="text-slate-400 font-medium text-[11px]">Live Load Utilization</span>
+            <span className="font-mono text-xs font-bold text-slate-100">{loadPct}%</span>
+          </div>
+          <div className="w-full bg-black/40 rounded-full h-2 overflow-hidden border border-white/[0.05]">
             <div
-              className={`h-full transition-all duration-300 ${
+              className={`h-full rounded-full transition-all duration-300 ${
                 loadPct >= 100
                   ? 'bg-rose-500'
                   : loadPct >= 75
                   ? 'bg-amber-400'
-                  : 'bg-emerald-500'
+                  : 'bg-gradient-to-r from-teal-400 to-cyan-400'
               }`}
               style={{ width: `${Math.min(100, loadPct)}%` }}
             />
           </div>
-          <div className="grid grid-cols-2 gap-2 text-[11px] text-slate-400 pt-1 border-t border-slate-800">
+          <div className="grid grid-cols-2 gap-2 pt-2 border-t border-white/[0.06] text-[11px]">
             <div>
-              <span className="block text-[9px] text-slate-500 uppercase">Current Load</span>
-              <span className="font-mono font-medium text-slate-200">
+              <span className="block text-[10px] text-slate-400">Current Load</span>
+              <span className="font-mono font-semibold text-slate-100">
                 {load.toLocaleString()}{' '}
                 {isEdge
                   ? 'veh/h'
@@ -121,86 +156,75 @@ export const SidePanel: React.FC<SidePanelProps> = ({
               </span>
             </div>
             <div>
-              <span className="block text-[9px] text-slate-500 uppercase">Rated Capacity</span>
-              <span className="font-mono font-medium text-slate-200">
+              <span className="block text-[10px] text-slate-400">Design Capacity</span>
+              <span className="font-mono font-semibold text-cyan-300">
                 {capacity.toLocaleString()}
               </span>
             </div>
           </div>
-          <div className="mt-2 text-[10px] text-slate-400 flex items-center justify-between">
-            <span>Failure Threshold:</span>
+          <div className="text-[10px] text-slate-400 flex items-center justify-between pt-1">
+            <span>Failure Threshold</span>
             <span className="font-mono text-amber-300 font-semibold">
               {(data.failureThreshold * 100).toFixed(0)}% capacity
             </span>
           </div>
         </div>
 
-        {/* Node or Edge Specific Attributes */}
+        {/* Road Specific Attributes */}
         {isEdge && edge && (
-          <div className="space-y-2 bg-slate-900/60 p-3 rounded-lg border border-slate-800/80">
-            <div className="font-semibold text-slate-300 text-[11px] uppercase tracking-wider">
+          <div className="bg-white/[0.03] p-3.5 rounded-xl border border-white/[0.07] space-y-2.5">
+            <div className="font-semibold text-slate-300 text-[10px] uppercase tracking-wider">
               Road Parameters
             </div>
-            <div className="grid grid-cols-2 gap-2 text-[11px]">
+            <div className="grid grid-cols-2 gap-2.5 text-[11px]">
               <div>
-                <span className="text-slate-500 block text-[9px]">Length</span>
-                <span className="font-mono text-slate-200">{edge.length} m</span>
+                <span className="text-slate-400 block text-[10px]">Length</span>
+                <span className="font-mono font-semibold text-slate-100">{edge.length} m</span>
               </div>
               <div>
-                <span className="text-slate-500 block text-[9px]">Lanes</span>
-                <span className="font-mono text-slate-200">{edge.lanes}</span>
+                <span className="text-slate-400 block text-[10px]">Lanes</span>
+                <span className="font-mono font-semibold text-slate-100">{edge.lanes}</span>
               </div>
               <div>
-                <span className="text-slate-500 block text-[9px]">Free Speed</span>
-                <span className="font-mono text-slate-200">{edge.freeFlowSpeed} km/h</span>
+                <span className="text-slate-400 block text-[10px]">Free Speed</span>
+                <span className="font-mono font-semibold text-slate-100">
+                  {edge.freeFlowSpeed} km/h
+                </span>
               </div>
               <div>
-                <span className="text-slate-500 block text-[9px]">BPR Delay</span>
-                <span className="font-mono text-slate-200">
+                <span className="text-slate-400 block text-[10px]">BPR Delay</span>
+                <span className="font-mono font-semibold text-cyan-300">
                   {simulationResult.roadTravelTimes[edge.id] || 1} min
                 </span>
               </div>
               {edge.floodDepthMm !== undefined && edge.floodDepthMm > 0 && (
-                <div className="col-span-2 text-rose-300 flex items-center gap-1 mt-1">
+                <div className="col-span-2 text-rose-300 flex items-center gap-1.5 pt-1">
                   <AlertTriangle className="w-3.5 h-3.5 text-rose-400" />
-                  <span>Submerged under {edge.floodDepthMm}mm water</span>
+                  <span>Submerged under {edge.floodDepthMm}mm stormwater</span>
                 </div>
               )}
             </div>
           </div>
         )}
 
+        {/* Facility Specific Attributes */}
         {!isEdge && node && (
-          <div className="space-y-2 bg-slate-900/60 p-3 rounded-lg border border-slate-800/80">
-            <div className="font-semibold text-slate-300 text-[11px] uppercase tracking-wider">
-              Component Attributes
+          <div className="bg-white/[0.03] p-3.5 rounded-xl border border-white/[0.07] space-y-2.5">
+            <div className="font-semibold text-slate-300 text-[10px] uppercase tracking-wider">
+              Facility Classification
             </div>
-            <div className="grid grid-cols-2 gap-2 text-[11px]">
-              <div>
-                <span className="text-slate-500 block text-[9px]">Coordinates</span>
-                <span className="font-mono text-slate-200">
-                  {Math.round(node.position.x)}, {Math.round(node.position.y)}
-                </span>
-              </div>
-
-              {'elevation' in node && (
-                <div>
-                  <span className="text-slate-500 block text-[9px]">Elevation</span>
-                  <span className="font-mono text-slate-200">{(node as any).elevation} m</span>
-                </div>
-              )}
-
+            <div className="grid grid-cols-2 gap-2.5 text-[11px]">
               {node.type === 'ResidentialZone' && (
                 <>
                   <div>
-                    <span className="text-slate-500 block text-[9px]">Population</span>
-                    <span className="font-mono text-slate-200">
+                    <span className="text-slate-400 block text-[10px]">Population</span>
+                    <span className="font-mono font-semibold text-slate-100">
                       {(node as ResidentialZoneNode).population.toLocaleString()}
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-500 block text-[9px]">Density</span>
-                    <span className="font-mono text-slate-200 uppercase">
+                    <span className="text-slate-400 block text-[10px]">Density</span>
+                    <span className="font-mono font-semibold text-purple-300 uppercase">
                       {(node as ResidentialZoneNode).density}
                     </span>
                   </div>
@@ -210,53 +234,64 @@ export const SidePanel: React.FC<SidePanelProps> = ({
               {node.type === 'Hospital' && (
                 <>
                   <div>
-                    <span className="text-slate-500 block text-[9px]">Tier</span>
-                    <span className="font-mono text-slate-200">{(node as HospitalNode).tier}</span>
+                    <span className="text-slate-400 block text-[10px]">Tier</span>
+                    <span className="font-mono font-semibold text-slate-100">
+                      {(node as HospitalNode).tier}
+                    </span>
                   </div>
                   <div>
-                    <span className="text-slate-500 block text-[9px]">Total Beds</span>
-                    <span className="font-mono text-slate-200">{(node as HospitalNode).beds}</span>
+                    <span className="text-slate-400 block text-[10px]">Total Beds</span>
+                    <span className="font-mono font-semibold text-rose-300">
+                      {(node as HospitalNode).beds} beds
+                    </span>
                   </div>
                 </>
               )}
 
               {node.type === 'Transformer' && (
                 <div className="col-span-2">
-                  <span className="text-slate-500 block text-[9px]">Serviced Consumers</span>
-                  <span className="font-mono text-slate-200">
-                    {(node as TransformerNode).servicedConsumerIds.length} infrastructure nodes
+                  <span className="text-slate-400 block text-[10px]">Serviced Consumers</span>
+                  <span className="font-mono font-semibold text-amber-300">
+                    {(node as TransformerNode).servicedConsumerIds.length} downstream assets
                   </span>
                 </div>
               )}
+
+              <div>
+                <span className="text-slate-400 block text-[10px]">Grid Position</span>
+                <span className="font-mono font-semibold text-slate-200">
+                  ({Math.round(node.position.x)}, {Math.round(node.position.y)})
+                </span>
+              </div>
             </div>
           </div>
         )}
 
         {/* Backup Power Info */}
         {node && (node as any).backup && (
-          <div className="bg-slate-900/60 p-3 rounded-lg border border-slate-800/80">
-            <div className="flex items-center justify-between mb-1">
-              <span className="font-semibold text-slate-300 text-[11px] uppercase tracking-wider flex items-center gap-1.5">
+          <div className="bg-white/[0.03] p-3.5 rounded-xl border border-white/[0.07] space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="font-semibold text-slate-300 text-[10px] uppercase tracking-wider flex items-center gap-1.5">
                 <Battery className="w-3.5 h-3.5 text-amber-400" />
                 Auxiliary Backup
               </span>
               <span
-                className={`text-[9px] px-1.5 py-0.2 rounded font-semibold ${
+                className={`text-[9px] px-2 py-0.5 rounded-full font-bold ${
                   (node as any).backup.active
-                    ? 'bg-amber-500/20 text-amber-400 border border-amber-500/40'
-                    : 'bg-slate-800 text-slate-400'
+                    ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                    : 'bg-white/[0.06] text-slate-400'
                 }`}
               >
                 {(node as any).backup.active ? 'ACTIVE' : 'STANDBY'}
               </span>
             </div>
-            <div className="text-[11px] text-slate-400 space-y-1 mt-1.5">
+            <div className="text-[11px] text-slate-400 space-y-1">
               <div className="flex justify-between">
-                <span>Type:</span>
+                <span>Type</span>
                 <span className="font-mono text-slate-200 capitalize">{(node as any).backup.type}</span>
               </div>
               <div className="flex justify-between">
-                <span>Duration Reserve:</span>
+                <span>Duration Reserve</span>
                 <span className="font-mono text-slate-200">
                   {(node as any).backup.durationHours} hours
                 </span>
@@ -267,8 +302,8 @@ export const SidePanel: React.FC<SidePanelProps> = ({
 
         {/* Dependencies */}
         {node && node.dependencies && node.dependencies.length > 0 && (
-          <div className="bg-slate-900/60 p-3 rounded-lg border border-slate-800/80">
-            <div className="font-semibold text-slate-300 text-[11px] uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+          <div className="bg-white/[0.03] p-3.5 rounded-xl border border-white/[0.07] space-y-2">
+            <div className="font-semibold text-slate-300 text-[10px] uppercase tracking-wider flex items-center gap-1.5">
               <Zap className="w-3.5 h-3.5 text-cyan-400" />
               Power Supply Feeder
             </div>
@@ -276,7 +311,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
               {node.dependencies.map((depId) => (
                 <div
                   key={depId}
-                  className="px-2 py-1 bg-slate-800/80 rounded font-mono text-[10px] text-cyan-300 border border-slate-700/60 flex items-center justify-between"
+                  className="px-2.5 py-1.5 bg-black/30 rounded-lg font-mono text-[10px] text-cyan-300 border border-white/[0.06] flex items-center justify-between"
                 >
                   <span>{depId}</span>
                   <span className="text-[9px] text-slate-400">Primary Feed</span>
@@ -286,17 +321,17 @@ export const SidePanel: React.FC<SidePanelProps> = ({
           </div>
         )}
 
-        {/* What-If Context Actions */}
+        {/* Contextual What-If Actions */}
         {onApplyIntervention && (
-          <div className="pt-2">
-            <div className="font-semibold text-slate-400 text-[10px] uppercase tracking-wider mb-2">
+          <div className="pt-1 space-y-2">
+            <div className="font-semibold text-slate-400 text-[10px] uppercase tracking-wider">
               Contextual What-If Actions
             </div>
-            {/* If this target is affected by an intervention, provide explicit 1-click revert */}
+
             {activeInterventions.some((i) => i.targetId === data.id) && onRevertTarget && (
               <button
                 onClick={() => onRevertTarget(data.id)}
-                className="w-full py-2 px-3 rounded-lg font-bold text-xs bg-rose-950/80 hover:bg-rose-900 border border-rose-500/80 text-rose-200 flex items-center justify-center gap-2 shadow-lg transition-all cursor-pointer"
+                className="w-full py-2 px-3 rounded-xl font-bold text-xs bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/50 text-rose-200 flex items-center justify-center gap-2 transition-all cursor-pointer"
               >
                 <RotateCcw className="w-4 h-4 text-rose-400" />
                 <span>Revert Changes on this Asset</span>
@@ -312,10 +347,10 @@ export const SidePanel: React.FC<SidePanelProps> = ({
                     onApplyIntervention(edge.isClosed ? 'OPEN_ROAD' : 'CLOSE_ROAD', edge.id);
                   }
                 }}
-                className={`w-full py-2 px-3 rounded-lg font-medium text-xs flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                className={`w-full py-2.5 px-3 rounded-xl font-semibold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer ${
                   edge.isClosed
-                    ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
-                    : 'bg-rose-600/90 hover:bg-rose-600 text-white shadow-lg shadow-rose-950/40'
+                    ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950'
+                    : 'bg-rose-600/90 hover:bg-rose-500 text-white shadow-lg shadow-rose-950/40'
                 }`}
               >
                 {edge.isClosed ? (
@@ -341,16 +376,16 @@ export const SidePanel: React.FC<SidePanelProps> = ({
                     onApplyIntervention('SURGE_HOSPITAL_DEMAND', node.id, { demandMultiplier: 2.5 });
                   }
                 }}
-                className={`w-full py-2 px-3 rounded-lg font-medium text-xs flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                className={`w-full py-2.5 px-3 rounded-xl font-semibold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer ${
                   activeInterventions.some((i) => i.targetId === node.id)
-                    ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
-                    : 'bg-rose-600/90 hover:bg-rose-600 text-white shadow-lg shadow-rose-950/40'
+                    ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950'
+                    : 'bg-rose-600/90 hover:bg-rose-500 text-white shadow-lg shadow-rose-950/40'
                 }`}
               >
                 {activeInterventions.some((i) => i.targetId === node.id) ? (
                   <>
                     <RotateCcw className="w-4 h-4" />
-                    <span>Revert Patient Surge (Normalize)</span>
+                    <span>Revert Patient Surge</span>
                   </>
                 ) : (
                   <>
@@ -373,17 +408,17 @@ export const SidePanel: React.FC<SidePanelProps> = ({
                     );
                   }
                 }}
-                className={`w-full py-2 px-3 rounded-lg font-medium text-xs flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                className={`w-full py-2.5 px-3 rounded-xl font-semibold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer ${
                   node.status === 'failed'
-                    ? 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg'
-                    : 'bg-red-700 hover:bg-red-600 text-white shadow-lg'
+                    ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950'
+                    : 'bg-amber-600 hover:bg-amber-500 text-white shadow-lg'
                 }`}
               >
                 <Power className="w-4 h-4" />
                 <span>
                   {node.status === 'failed'
-                    ? 'Restore Transformer (Revert Outage)'
-                    : 'Trip Transformer Breaker (Outage)'}
+                    ? 'Restore Transformer'
+                    : 'Trip Transformer Breaker'}
                 </span>
               </button>
             )}
